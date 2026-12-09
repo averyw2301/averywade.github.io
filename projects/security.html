@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edge API Security Policy Engine</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header>
+    <a href="../index.html">Back to Portfolio</a>
+    <h1>Edge API Security Policy Engine</h1>
+    <p>Java | Cybersecurity | Computer Networks</p>
+    <p>
+        <a href="https://github.com/averyw2301/edge-api-security-engine"
+           target="_blank" rel="noopener noreferrer">
+            View Source Code on GitHub
+        </a>
+    </p>
+</header>
+
+<main>
+    <section>
+        <h2>Project Overview</h2>
+        <p>
+            This project focuses on protecting backend services
+            from excessive requests, unauthorized resource access,
+            and malformed application data. I implemented a
+            three-stage security policy engine in Java as part
+            of my computer networking coursework at Sacramento State.
+        </p>
+    </section>
+
+    <section>
+        <h2>My Contribution</h2>
+        <p>
+            My work focused on EdgePolicy.java, which handles
+            rate limiting, authentication, object-level
+            authorization, schema validation, and request decisions.
+        </p>
+    </section>
+
+    <section>
+        <h2>System Architecture</h2>
+        <div style="text-align: center; max-width: 400px; margin: 25px auto;">
+
+            <div style="border: 1px solid #38bdf8; padding: 15px; border-radius: 8px;">
+                Incoming API Request
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #1e40af; color: white; padding: 15px; border-radius: 8px;">
+                Stage 1: Rate Limiting
+                <br>Failure: 429
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #1e40af; color: white; padding: 15px; border-radius: 8px;">
+                Stage 2: Authentication and BOLA
+                <br>Failure: 401 or 403
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #1e40af; color: white; padding: 15px; border-radius: 8px;">
+                Stage 3: Schema Validation
+                <br>Failure: 400
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #14532d; color: white; padding: 15px; border-radius: 8px;">
+                Request Accepted
+                <br>200 OK
+            </div>
+
+        </div>
+
+        <article>
+            <h3>Stage 1: Token-Bucket Rate Limiting</h3>
+            <p>
+                Each IP address has an independent token bucket.
+                By default, a bucket holds five tokens and
+                replenishes one token per second. Each request
+                consumes one token. Requests are rejected with
+                status 429 when insufficient tokens remain.
+            </p>
+        </article>
+
+        <article>
+            <h3>Stage 2: Authentication and Authorization</h3>
+            <p>
+                The engine checks whether a request contains
+                a registered authentication token. It then
+                compares the authenticated user ID with the
+                resource owner. Administrators are permitted
+                to access resources belonging to other users.
+                Unauthorized requests are rejected.
+            </p>
+        </article>
+
+        <article>
+            <h3>Stage 3: Positive Schema Validation</h3>
+            <p>
+                POST requests to order routes must contain
+                exactly the expected item and amount fields.
+                Duplicate fields, unexpected fields, invalid
+                characters, and amounts outside the range
+                of 1 to 10000 are rejected.
+            </p>
+        </article>
+    </section>
+
+    <section>
+        <h2>Engineering Decisions and Tradeoffs</h2>
+        <p>
+            The engine performs rate limiting before
+            authentication and schema validation. This allows
+            excessive requests to be rejected before additional
+            processing takes place.
+        </p>
+
+        <p>
+            A token bucket allows short bursts of legitimate
+            traffic while controlling the sustained request rate.
+            However, IP-based rate limiting can also affect
+            legitimate users sharing the same IP address.
+        </p>
+
+        <p>
+            Positive schema validation follows an allowlist
+            approach. Instead of attempting to identify every
+            possible malicious input, the engine accepts only
+            explicitly supported fields and values.
+        </p>
+    </section>
+
+    <section>
+        <h2>Expected Security Behavior</h2>
+        <article>
+            <p>200 - Request accepted</p>
+            <p>400 - Invalid request schema</p>
+            <p>401 - Missing or invalid authentication</p>
+            <p>403 - Forbidden resource access or unknown route</p>
+            <p>429 - Rate limit exceeded</p>
+        </article>
+    </section>
+
+    <section>
+        <h2>Edge Cases</h2>
+        <p>
+            The implementation handles negative elapsed time,
+            duplicate request fields, missing required fields,
+            invalid numeric input, and attempts to access
+            resources belonging to another user.
+        </p>
+    </section>
+
+    <section>
+        <h2>Future Improvements</h2>
+        <p>
+            Future improvements include thread-safe request
+            processing, expiration of inactive token buckets,
+            distributed rate limiting, and more detailed
+            security audit logging.
+        </p>
+    </section>
+    <section>
+        <h2>Testing and Verification</h2>
+
+        <h3 style="color: #4ade80;">
+            6/6 Expected Outcomes Verified
+        </h3>
+
+        <p>
+            The security engine was compiled and tested using
+            six simulated API requests. Every request produced
+            the expected security decision.
+        </p>
+
+        <article>
+        <pre style="overflow-x: auto;">
+PASS - Valid GET request (200)
+PASS - BOLA protection (403)
+PASS - Invalid authentication (401)
+PASS - Valid POST request (200)
+PASS - Invalid schema (400)
+PASS - Rate limiting (429)
+
+Total requests: 6
+Allowed: 2
+Denied: 4
+        </pre>
+        </article>
+
+        <h3>Build and Run</h3>
+
+        <pre>javac Main.java EdgePolicy.java</pre>
+        <pre>java Main sample-trace.txt</pre>
+    </section>
+</main>
+
+<footer>
+    <p>Avery Wade | Engineering Portfolio</p>
+</footer>
+
+</body>
+</html>

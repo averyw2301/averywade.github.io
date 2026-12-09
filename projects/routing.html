@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link-State Routing Controller</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header>
+    <a href="../index.html">Back to Portfolio</a>
+
+    <h1>Link-State Routing Controller</h1>
+
+    <p>Java | Computer Networks | Routing Algorithms</p>
+
+    <p>
+        <a href="https://github.com/averyw2301/link-state-routing-controller"
+           target="_blank" rel="noopener noreferrer">
+            View Source Code on GitHub
+        </a>
+    </p>
+</header>
+
+<main>
+
+    <section>
+        <h2>Project Overview</h2>
+        <p>
+            This project simulates a network routing controller
+            that responds to changes in network topology.
+            When a connection between routers fails or is
+            restored, the controller recalculates forwarding
+            tables based on the updated network.
+        </p>
+    </section>
+
+    <section>
+        <h2>My Contribution</h2>
+        <p>
+            I implemented RoutingController.handle() and
+            ForwardingTableBuilder.build(). My responsibilities
+            included processing topology events, coordinating
+            shortest-path calculations, constructing forwarding
+            tables, and publishing updated routing snapshots.
+        </p>
+
+        <p>
+            The Dijkstra solver, TCP server, topology graph,
+            JSON parser, and forwarding store were provided
+            as coursework infrastructure.
+        </p>
+    </section>
+
+    <section>
+        <h2>System Architecture</h2>
+
+        <div style="text-align: center; max-width: 400px; margin: 25px auto;">
+
+            <div style="border: 1px solid #38bdf8; padding: 15px; border-radius: 8px;">
+                Topology Event
+                <br>INIT / LINK_UP / LINK_DOWN
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #14532d; color: white; padding: 15px; border-radius: 8px;">
+                Routing Controller
+                <br>My Implementation
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="border: 1px solid #38bdf8; padding: 15px; border-radius: 8px;">
+                Graph Snapshot
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="border: 1px solid #38bdf8; padding: 15px; border-radius: 8px;">
+                Dijkstra Shortest-Path Solver
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="background: #14532d; color: white; padding: 15px; border-radius: 8px;">
+                Forwarding Table Builder
+                <br>My Implementation
+            </div>
+
+            <p>&#8595;</p>
+
+            <div style="border: 1px solid #38bdf8; padding: 15px; border-radius: 8px;">
+                Atomic Forwarding Snapshot Publication
+            </div>
+
+        </div>
+
+        <article>
+            <h3>Topology Event Processing</h3>
+            <p>
+                The controller processes initialization,
+                link failure, and link restoration events.
+                It rejects duplicate initialization and
+                link changes before initialization.
+            </p>
+        </article>
+
+        <article>
+            <h3>Shortest-Path Computation</h3>
+            <p>
+                The controller captures a graph snapshot
+                and invokes the provided Dijkstra solver
+                for every router in the network.
+            </p>
+        </article>
+
+        <article>
+            <h3>Forwarding Table Construction</h3>
+            <p>
+                The forwarding table builder follows
+                predecessor chains to determine the first
+                hop toward each reachable destination.
+                Unreachable destinations are explicitly
+                marked rather than omitted.
+            </p>
+        </article>
+
+        <article>
+            <h3>Atomic Snapshot Publication</h3>
+            <p>
+                All forwarding tables are constructed before
+                publishing a complete snapshot. Each accepted
+                topology event advances the generation number.
+                Readers can access a consistent snapshot
+                without observing partially updated tables.
+            </p>
+        </article>
+
+    </section>
+
+    <section>
+        <h2>Engineering Decisions and Tradeoffs</h2>
+
+        <p>
+            Topology events are processed through a synchronized
+            method. This prevents overlapping route computations
+            and older calculations from replacing newer results.
+            The tradeoff is that topology updates must wait
+            for the current computation to finish.
+        </p>
+
+        <p>
+            Forwarding tables are rebuilt from scratch and
+            returned as unmodifiable maps. This prevents
+            obsolete routes from remaining after a link failure
+            and protects previously published results.
+        </p>
+
+        <p>
+            Recalculating every forwarding table simplifies
+            consistency management but increases computational
+            work as the network grows.
+        </p>
+    </section>
+
+    <section>
+        <h2>System Invariants</h2>
+
+        <ul>
+            <li>The network can only be initialized once.</li>
+            <li>Every known destination has a forwarding entry.</li>
+            <li>Self-routes have a path cost of zero.</li>
+            <li>Unreachable destinations are explicitly marked.</li>
+            <li>Accepted events advance the generation exactly once.</li>
+            <li>Rejected events preserve the installed forwarding state.</li>
+            <li>Published forwarding tables are immutable.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Technical Example</h2>
+
+        <p>
+            Consider a network with four routers connected
+            through links with different costs.
+        </p>
+
+        <article>
+            <pre style="text-align: center; font-size: 18px; overflow-x: auto;">
+S ---2--- N ---3--- M ---4--- D
+            </pre>
+
+            <p>Source: S</p>
+            <p>Destination: D</p>
+            <p>Next hop: N</p>
+            <p>Total path cost: 9</p>
+        </article>
+
+        <p>
+            Although D is the final destination, the forwarding
+            table must identify N as the immediate next hop.
+            The builder determines this by following the
+            predecessor chain backward from D toward S.
+        </p>
+    </section>
+
+    <section>
+        <h2>Testing and Verification</h2>
+
+        <p>
+            I verified the forwarding table implementation
+            using nine focused test cases. All nine tests passed.
+        </p>
+
+        <article>
+            <h3 style="color: #4ade80;">9/9 Test Cases Passed</h3>
+
+            <pre style="overflow-x: auto;">
+PASS  self route
+PASS  direct neighbor
+PASS  multi-hop route
+PASS  unreachable destination
+PASS  complete table
+PASS  selected equal-cost predecessor tree
+PASS  large path cost
+PASS  unmodifiable result
+PASS  rebuild without obsolete routes
+
+9/9 cases passed
+            </pre>
+        </article>
+
+        <h3>Topology Simulator Results</h3>
+
+        <article>
+            <pre style="overflow-x: auto;">
+PASS  initial tables (generation 1)
+PASS  generation 2: R4-R5 down
+PASS  generation 3: R2-R3 down
+PASS  generation 4: R5-R4 up
+PASS  generation 5: R2-R3 up
+PASS  generation 6: R2-R3 up
+PASS  generation 7: R4-R5 up
+PASS  rejection preserves installed state
+
+TCP baseline, failure, partition, recovery,
+rejection, and framing: PASS
+            </pre>
+        </article>
+
+        <p>
+            These results demonstrate that the controller
+            correctly responds to network failures, partitions,
+            recovery, repeated link events, and rejected events
+            without corrupting the installed forwarding state.
+        </p>
+    </section>
+
+    <section>
+        <h2>Edge Cases</h2>
+
+        <h3>Network Partitions</h3>
+
+        <p>
+            When a destination becomes unreachable, its
+            previous forwarding entry must not remain active.
+            Rebuilding the table from the current graph
+            snapshot ensures that unreachable destinations
+            are correctly represented.
+        </p>
+
+        <h3>Large Path Costs</h3>
+
+        <p>
+            Path costs use Long values to support totals
+            exceeding the maximum value of a Java integer.
+            A focused test verifies a total path cost of
+            3,000,000,000.
+        </p>
+
+        <h3>Equal-Cost Routes</h3>
+
+        <p>
+            When multiple paths have the same total cost,
+            the forwarding table builder preserves the
+            predecessor tree selected by the provided
+            shortest-path solver.
+        </p>
+    </section>
+
+    <section>
+        <h2>Build and Run</h2>
+
+        <p>Requirements: Java 21 or newer.</p>
+
+        <h3>Compile</h3>
+
+        <pre style="overflow-x: auto;">
+javac --release 21 cpe.java ForwardingTests.java
+        </pre>
+
+        <h3>Start the Controller</h3>
+
+        <pre>java cpe 8080</pre>
+
+        <h3>Run Forwarding Tests</h3>
+
+        <pre>java ForwardingTests</pre>
+
+        <p>
+            <a href="https://github.com/averyw2301/link-state-routing-controller"
+               target="_blank" rel="noopener noreferrer">
+                View Project Repository and README
+            </a>
+        </p>
+    </section>
+
+    <section>
+        <h2>Future Improvements</h2>
+
+        <ul>
+            <li>Incremental route recomputation.</li>
+            <li>Interactive network topology visualization.</li>
+            <li>Performance benchmarking across larger networks.</li>
+            <li>Monitoring route computation and publication times.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Technologies Used</h2>
+
+        <p>
+            Java 21, TCP, Dijkstra's Algorithm, Graph Theory,
+            HashMap, Concurrency, AtomicReference,
+            and Computer Networking.
+        </p>
+    </section>
+
+</main>
+
+<footer>
+    <p>Avery Wade | Engineering Portfolio</p>
+</footer>
+
+</body>
+</html>
